@@ -1,0 +1,16 @@
+{
+    "id": "ext-calculator",
+    "title": "External Calculator",
+    "description": "A sandboxed calculator application built for the Genesis OS external app platform.",
+    "icon": "\ud83d\udd22",
+    "author": "Genesis OS Community",
+    "version": "1.0.0",
+    "category": "Utilities",
+    "entry": "ext-calculator.js",
+    "permissions": [],
+    "window": {
+        "width": 320,
+        "height": 480,
+        "resizable": false
+    }
+}

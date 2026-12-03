@@ -1,0 +1,19 @@
+{
+    "id": "todo-list",
+    "title": "To-Do List",
+    "description": "A simple app to track tasks and get things done.",
+    "icon": "\u2705",
+    "author": "Genesis OS Community",
+    "version": "1.0.1",
+    "category": "Productivity",
+    "entry": "todo-list.js",
+    "permissions": [
+        "filesystem.read.*",
+        "filesystem.write.user.*"
+    ],
+    "window": {
+        "width": 400,
+        "height": 500,
+        "resizable": false
+    }
+}

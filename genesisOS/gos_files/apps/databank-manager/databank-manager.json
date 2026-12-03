@@ -1,0 +1,15 @@
+{
+    "id": "databank-manager",
+    "title": "Data Bank Manager",
+    "description": "A tool to manage and query multi-level, cross-referenced data files, suitable for complex configurations or structured data analysis.",
+    "icon": "\ud83d\uddc4\ufe0f",
+    "category": "Utilities",
+    "version": "1.0.0",
+    "entry": "databank-manager.js",
+    "permissions": [],
+    "window": {
+        "width": 1200,
+        "height": 800,
+        "resizable": true
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "id": "charset-grid-viewer",
+    "title": "Charset Grid Viewer",
+    "description": "An advanced tool to generate unique IDs from text using a custom charset and visualize those IDs as colored tile grids.",
+    "version": "1.0.0",
+    "author": "GOS Conversion",
+    "icon": "\ud83c\udc04\ufe0f",
+    "category": "Development",
+    "entry": "charset-grid-viewer.js",
+    "permissions": [],
+    "window": {
+        "width": 1450,
+        "height": 800,
+        "resizable": true
+    }
+}

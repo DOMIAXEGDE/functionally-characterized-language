@@ -1,0 +1,87 @@
+.book-editor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: clamp(12px, 2.5cqw, 25px);
+}
+.book-field { min-width: 0; overflow-wrap: anywhere; }
+.book-caption {
+    display: grid; min-width: 0; gap: 5px; color: var(--muted);
+    font: 600 12px/1.4 "Segoe UI", Arial, sans-serif;
+}
+.book-field input, .book-field select, .book-field textarea {
+    width: 100%; min-width: 0; color: var(--ink);
+    font: 400 14px/1.45 "Segoe UI", Arial, sans-serif;
+}
+.book-field select { text-overflow: ellipsis; }
+.book-field textarea { resize: vertical; }
+.book-hint, .book-result, .book-proof-hint, .book-paper + figcaption {
+    display: block; margin-top: 5px; color: var(--muted); font: 400 12px/1.5 "Segoe UI", Arial, sans-serif;
+}
+.book-hint:empty, .book-result:empty { display: none; }
+.book-result:not(.book-error) { color: var(--accent); }
+.book-error { color: var(--danger); }
+.book-field[data-book-role="body"], .book-field[data-book-role="layout"],
+.book-field[data-book-role="proof"], .book-field[data-book-role="program-source"],
+.book-field[data-book-role$="settings"] { grid-column: 1 / -1; }
+.book-field[data-book-role="body"] textarea {
+    min-height: 14em; padding: clamp(14px, 2.4cqw, 26px);
+    font: 17px/1.62 Georgia, "Times New Roman", serif;
+}
+.book-field[data-book-role$="settings"] textarea, .book-field[data-book-role="program-source"] textarea,
+.book-field[data-book-role="body"] textarea.book-code {
+    font: 13px/1.55 var(--mono); tab-size: 4;
+}
+.book-field figure { margin: 6px 0 0; }
+.book-field[data-book-role="layout"] figure {
+    padding: 16px; border: 1px solid var(--line); border-radius: 5px;
+    text-align: center; background: var(--panel);
+}
+.book-paper {
+    position: relative; overflow: hidden; width: min(100%, 340px); margin: 0 auto;
+    border: 1px solid #89938a; box-shadow: 0 1px 5px #0002;
+}
+.book-paper.with-grid {
+    background-image: linear-gradient(to right, var(--book-grid-ink) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--book-grid-ink) 1px, transparent 1px);
+    background-size: var(--book-grid-x) var(--book-grid-y);
+}
+.book-paper-block {
+    position: absolute; overflow: hidden; padding: 2px 3px; border: 1px solid #818986;
+    background: #f9faf8d9; color: #28352f; text-align: start; font: 11px/1.25 "Segoe UI", Arial, sans-serif;
+    user-select: none; touch-action: none; cursor: move;
+}
+.book-paper-block img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.book-paper-block.selected { background: #daece2ed; outline: 2px solid #407a5b; outline-offset: -2px; }
+.book-proof { width: 100%; height: clamp(340px, 60vh, 800px); border: 1px solid var(--line); }
+.book-proof-open { display: inline-block; margin-top: 6px; color: var(--accent); }
+.book-linked-png {
+    display: grid; gap: 10px; min-width: 0; margin: 12px 0; padding: 12px;
+    border: 1px solid var(--line); border-radius: 5px; background: var(--panel);
+}
+.book-linked-png legend { padding: 0 5px; font-weight: 600; color: var(--ink); }
+.book-linked-png code { font: 12px/1.5 var(--mono); }
+.book-linked-png ul { margin: 0; padding-inline-start: 18px; font-size: 13px; color: var(--muted); }
+.book-linked-selection { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.book-linked-selection img { max-width: min(100%, 140px); max-height: 100px; object-fit: contain; }
+.book-linked-selection p { font-size: 13px; }
+.book-linked-selection strong { display: block; }
+.book-linked-selection:empty { display: none; }
+
+/* Keep the selected page and its writing surface together in a full-sized editor. */
+@container (min-width: 730px) {
+    .book-write-grid {
+        grid-template-columns: minmax(175px, .8fr) minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "project  title     title"
+            "find     page      page-title"
+            "matches  block     insert"
+            "find-type body     body"
+            "pages     body     body"
+            "blocks    body     body";
+    }
+    .book-write-grid > .book-field { grid-area: var(--book-area); }
+}
+@container (max-width: 480px) {
+    .book-editor { gap: 12px 9px; }
+    .book-field select, .book-field input { padding: 7px; }
+}

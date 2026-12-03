@@ -1,0 +1,11 @@
+{
+    "id": "files",
+    "title": "Semantic Files",
+    "shortTitle": "Files",
+    "description": "Read, verify and reopen semantic records.",
+    "category": "Workspace",
+    "icon": "▤",
+    "entry": "./apps/files.js",
+    "width": 950,
+    "height": 615
+}

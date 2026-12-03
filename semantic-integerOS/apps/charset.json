@@ -1,0 +1,11 @@
+{
+    "id": "charset",
+    "title": "Charset App",
+    "shortTitle": "Charset",
+    "description": "Convert text and integers with the Operator charset.",
+    "category": "Language",
+    "icon": "Σ",
+    "entry": "./apps/charset.js",
+    "width": 1070,
+    "height": 634
+}

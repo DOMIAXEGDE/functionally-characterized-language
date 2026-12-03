@@ -1,0 +1,7 @@
+{
+    "login_heading": "Genesis OS Login",
+    "username": "Username",
+    "password": "Password",
+    "login_button": "Log In",
+    "login_missing": "Username and password are required."
+}

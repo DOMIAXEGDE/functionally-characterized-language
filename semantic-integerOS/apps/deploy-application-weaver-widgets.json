@@ -1,0 +1,11 @@
+{
+    "id": "deploy-application-weaver-widgets",
+    "title": "Deploy Application Weaver Widgets",
+    "shortTitle": "Widget Studio",
+    "description": "Generate, test and deploy programmable widget types to Application Weaver.",
+    "category": "Development",
+    "icon": "⊞",
+    "entry": "./apps/deploy-application-weaver-widgets.js",
+    "width": 1060,
+    "height": 720
+}

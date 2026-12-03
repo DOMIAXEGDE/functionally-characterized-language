@@ -1,0 +1,54 @@
+19:25 02/12/2026
+prompt1
+
+Using the event-paths of the Charset App of the following code-file system ...
+
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator.css"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator.html"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator.js"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator-alphabet.js"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator-build.js"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator-dropdown.js"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator-extensions.js"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator-framework.js"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator-language.js"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator-map.js"
+"D:\functionally-characterized-language\sequential-bigInt-hash\operator-persistence.js"
+
+Create the semantic-operating-system stylistically and logically using the "D:\functionally-characterized-language\genesisOS" architectural methodologies (target output directory: "D:\functionally-characterized-language\semantic-integerOS").
+
+01:29 03/12/2026
+prompt2
+
+At 'D:\functionally-characterized-language\semantic-integerOS\apps', using the architectural methodologies of ...
+
+"D:\functionally-characterized-language\PDF_out\pdf-widget-matrix-v3.py"
+"D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_code.py"
+"D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_config.py"
+"D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_gui.py"
+"D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_pages.py"
+
+create a 'semantic-integerOS' application ('application-weaver')  that enables the admin-user to use programmable GUI widgets to test (via runtime simulation), and deploy new applications using the 'semantic-integerOS' runtime.
+
+01:50 03/12/2026
+prompt3
+
+Similar to 'prompt2', create a 'deploy-application-weaver-widgets' 'semantic-integerOS' application so that the admin-user is able to programmatically generate new programmable widget-types for the 'application-weaver' application.
+
+02:04 03/12/2026
+prompt4
+
+Complete 'prompt3' by meeting the requirement that the 'deploy-application-weaver-widgets' application of the 'semantic-integerOS', is able to produce all data-types as detailed in "D:\functionally-characterized-language\widget-scope-completion\crosswalk001.pdf" both implicitly, and explicitly. So that 'semantic-integerOS' becomes fully-widget programmable and render able. Ensure that 'semantic-integerOS' is systemically compatible with the new producible data-types of the completed 'deploy-application-weaver-widgets' application.
+
+02:46 03/12/2026
+prompt5
+
+By generating all required widget-types using the 'deploy-application-weaver-widgets', for the 'application-weaver' application of the 'semantic-integerOS', use the 'application-weaver' application to design, simulate and deploy a 'book-weaver' application as a 'semantic-integerOS' version of the ...
+
+"D:\functionally-characterized-language\PDF_out\pdf-widget-matrix-v3.py"
+"D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_code.py"
+"D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_config.py"
+"D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_gui.py"
+"D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_pages.py"
+
+system. Use drop-down widgets and search-engine widgets (for a clean widget-based GUI experience for writing, designing and compiling books) instead of just button-widgets.

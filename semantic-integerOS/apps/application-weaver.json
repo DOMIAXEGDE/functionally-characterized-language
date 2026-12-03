@@ -1,0 +1,11 @@
+{
+    "id": "application-weaver",
+    "title": "Application Weaver",
+    "shortTitle": "Weaver",
+    "description": "Design, simulate and deploy widget applications.",
+    "category": "Development",
+    "icon": "▦",
+    "entry": "./apps/application-weaver.js",
+    "width": 1040,
+    "height": 710
+}

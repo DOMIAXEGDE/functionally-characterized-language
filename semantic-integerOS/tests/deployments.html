@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Weaver deployment checks</title>
+<h1>Weaver deployment checks</h1>
+<pre id="results" role="status">Running…</pre>
+<script type="module">
+import { deploymentRegistry, widgetTypeRegistry } from '../assets/deployments.js';
+import { workspaceStore } from '../assets/workspace-store.js';
+import { createExample, createTypePreview, instantiateWidgetType, mountDefinition } from '../apps/weaver-runtime.js';
+import { crosswalkGenerator } from '../apps/weaver-data-studio.js';
+import { generateWidgetTypes } from '../apps/weaver-type-generator.js';
+import { bookTypeGenerator, designBookWeaver, installBookWeaver } from '../apps/book-weaver-project.js';
+import { BOOK_BLOCK_CONTROLS } from '../apps/book-palette.js';
+
+const results = document.getElementById('results');
+const databaseName = 'weaver-test-' + crypto.randomUUID();
+const transact = workspaceStore(databaseName, 'applications', 'id');
+const typeDatabase = databaseName + '-types';
+const typeStore = workspaceStore(typeDatabase, 'types', 'id');
+const registry = () => new Map([['charset', { id: 'charset' }]]);
+const changes = [];
+const first = deploymentRegistry(registry(), id => changes.push(id), transact);
+const second = deploymentRegistry(registry(), () => {}, transact);
+const definition = createExample();
+function check(pass, message) {
+    if (!pass) throw new Error(message);
+    results.textContent += 'PASS  ' + message + '\n';
+}
+async function rejects(action, pattern) {
+    try { await action(); } catch (error) { return pattern.test(error.message); }
+    return false;
+}
+
+try {
+    results.textContent = '';
+    check(await first.deploy(definition) === definition.id, 'Create an application');
+    check(await rejects(() => first.deploy(definition), /already uses/), 'Protect an existing deployment');
+    check(await rejects(() => first.deploy({ ...definition, id: 'charset' }), /built-in/), 'Protect a built-in application');
+    first.get(definition.id).pages[0].title = 'Edited copy';
+    check(first.list()[0].pages[0].title === definition.pages[0].title, 'Keep returned drafts independent');
+
+    await second.restore();
+    const before = second.get(definition.id);
+    const updates = await Promise.allSettled([
+        first.deploy({ ...before, title: 'Revision A' }, before),
+        second.deploy({ ...before, title: 'Revision B' }, before)
+    ]);
+    check(updates.filter(update => update.status === 'fulfilled').length === 1, 'Commit exactly one concurrent revision');
+    check(updates.some(update => update.status === 'rejected' && /changed/.test(update.reason.message)), 'Reject a stale revision');
+    check(first.get(definition.id).title === second.get(definition.id).title, 'Recover the current version after a conflict');
+    check(changes.length === 2 && changes.every(id => id === definition.id),
+        'Send one registry update for each committed change seen by the desktop');
+
+    await transact('readwrite', store => store.put({ ...definition, id: 'charset' }));
+    await transact('readwrite', store => store.put({ id: 'invalid', pages: [] }));
+    const restored = deploymentRegistry(registry(), () => {}, transact);
+    check(await restored.restore() === 2, 'Skip damaged or conflicting records on restart');
+    check(restored.list().length === 1 && restored.get(definition.id).title === first.get(definition.id).title,
+        'Restore the committed definition on a fresh desktop');
+    const olderApp = { id: 'older-app', pages: definition.pages, title: 'Older application', version: 1 };
+    await transact('readwrite', store => store.put(olderApp));
+    await restored.restore();
+    const normalized = restored.get(olderApp.id);
+    check(await restored.deploy({ ...normalized, title: 'New title' }, normalized) === olderApp.id,
+        'Update a stored application with omitted optional fields');
+
+    const typeChanges = [];
+    const types = widgetTypeRegistry(id => typeChanges.push(id), typeStore);
+    const type = {
+        version: 1, id: definition.id, title: 'Notice', base: 'output',
+        label: 'Notice', value: '', parameters: [], program: []
+    };
+    check(await types.deploy(type) === type.id && first.get(type.id).title !== type.title,
+        'Keep custom widget types separate from application IDs and launchers');
+    check(await rejects(() => types.deploy({ ...type, id: 'input' }), /./), 'Protect built-in widget types');
+    check(await rejects(() => types.deploy(type), /already uses/), 'Protect existing custom widget types');
+    const original = types.get(type.id);
+    const consumer = { ...definition, id: 'notice-board', pages: [
+        { id: 'main', title: 'Notices', widgets: [instantiateWidgetType(original, 'notice')] }
+    ] };
+    await restored.deploy(consumer);
+    const edited = types.list()[0];
+    edited.label = 'Updated notice';
+    check(types.get(type.id).label === original.label, 'Keep widget type drafts independent of the catalog');
+    await types.deploy(edited, original);
+    check(await rejects(() => types.deploy(type, original), /changed/), 'Protect newer widget type revisions');
+    check(typeChanges.length === 2 && typeChanges.every(id => id === type.id),
+        'Notify the palette only after a widget type is published');
+    await typeStore('readwrite', store => store.put({ ...type, id: 'button' }));
+    await typeStore('readwrite', store => store.put({ id: 'broken', base: 'unknown' }));
+    const restoredTypes = widgetTypeRegistry(() => {}, typeStore);
+    check(await restoredTypes.restore() === 2, 'Skip incompatible or reserved widget types on restart');
+    check(restoredTypes.list().length === 1 && restoredTypes.get(type.id).label === edited.label,
+        'Restore the latest custom widget type on a fresh desktop');
+    const reopened = deploymentRegistry(registry(), () => {}, transact);
+    await reopened.restore();
+    check(reopened.get(consumer.id).pages[0].widgets[0].label === original.label,
+        'Preserve an installed application after its source widget type changes');
+    const familySet = generateWidgetTypes(JSON.stringify(crosswalkGenerator(true, 'output')));
+    const ids = await restoredTypes.installSet(familySet);
+    check(ids.length === 98 && ids.every(id => restoredTypes.get(id).dataType.family === 'auto'),
+        'Install the full inferred crosswalk into the running registry');
+    await restoredTypes.installSet(familySet);
+    check(restoredTypes.list().length === 99, 'Retry the full set without adding duplicates');
+    const extra = { ...familySet[0], id: 'uncommitted-widget' };
+    check(await rejects(() => restoredTypes.installSet([extra, { ...familySet[1], title: 'Clash' }]), /already uses/),
+        'Reject a generated set with a conflicting definition');
+    const fresh = widgetTypeRegistry(() => {}, typeStore);
+    await fresh.restore();
+    check(!fresh.get(extra.id) && ids.every(id => fresh.get(id)), 'Restore every installed cell and no partial writes');
+    const bookServices = { widgetTypes: fresh, applications: reopened };
+    await installBookWeaver(bookServices, document);
+    const published = reopened.get('book-weaver');
+    const generated = generateWidgetTypes(JSON.stringify(bookTypeGenerator()));
+    const bookWidgets = published.pages.flatMap(page => page.widgets);
+    check(bookWidgets.length + BOOK_BLOCK_CONTROLS.length === generated.length &&
+        generated.every(type => fresh.get(type.id).bookRole === type.bookRole),
+        'Generate and install every widget in the Book Weaver design');
+    check(BOOK_BLOCK_CONTROLS.every(({role, kind}) => fresh.get('book-' + role).bookRole === role &&
+        bookWidgets.find(widget => widget.id === 'insert').choices.includes(kind)),
+        'Populate the searchable Insert menu with every generated Matrix content type');
+    for (const { role, kind } of BOOK_BLOCK_CONTROLS) {
+        const previewRoot = document.createElement('div');
+        let event;
+        const preview = mountDefinition(previewRoot, createTypePreview(fresh.get('book-' + role)), {
+            simulation: true, onEvent: result => { event = result; }
+        });
+        try {
+            const picker = previewRoot.querySelector('select');
+            picker.value = kind;
+            picker.dispatchEvent(new Event('change', { bubbles: true }));
+            if (!event || event.error || !previewRoot.querySelector('.book-result').textContent.includes('inserted')) {
+                throw new Error('Standalone insertion failed for ' + kind + '. ' + (event?.error || ''));
+            }
+        } finally { preview.dispose(); }
+    }
+    check(true, 'Insert each Matrix content kind from its own generated widget in an isolated Studio preview');
+    check(JSON.stringify(published) === JSON.stringify(designBookWeaver(fresh.list())),
+        'Deploy the project reconstructed from installed palette types after simulation');
+    const bookType = fresh.get(generated[0].id);
+    await fresh.deploy({ ...bookType, label: 'Revised studio label' }, bookType);
+    await reopened.deploy({ ...published, title: 'My book editor' }, published);
+    await installBookWeaver(bookServices, document);
+    check(fresh.get(bookType.id).label === 'Revised studio label' && reopened.get('book-weaver').title === 'My book editor',
+        'Preserve widget and application revisions when provisioning runs again');
+    results.dataset.result = 'passed';
+} catch (error) {
+    results.dataset.result = 'failed';
+    results.textContent += 'FAIL  ' + error.message;
+} finally {
+    indexedDB.deleteDatabase(databaseName);
+    indexedDB.deleteDatabase(typeDatabase);
+}
+</script>
+</html>

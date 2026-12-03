@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genesis OS - Developer Documentation</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --sidebar-bg: #f7f7f7;
+            --border-color: #e0e0e0;
+            --link-color: #0066cc;
+            --link-hover-color: #004c99;
+            --header-bg: #f1f1f1;
+            --code-bg: #2d2d2d;
+            --code-text: #d4d4d4;
+            --code-header-bg: #3c3c3c;
+            --accent-color: #007acc;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            overflow-y: auto;
+            height: 100%;
+        }
+
+        #sidebar h1 {
+            font-size: 1.5rem;
+            margin: 0 0 20px 0;
+            color: var(--accent-color);
+        }
+
+        #sidebar ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #sidebar li a {
+            display: block;
+            padding: 10px 15px;
+            color: var(--link-color);
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+
+        #sidebar li a:hover,
+        #sidebar li a.active {
+            background-color: var(--border-color);
+            color: var(--link-hover-color);
+            font-weight: 500;
+        }
+
+        #main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            height: 100%;
+        }
+
+        .content-section {
+            display: none;
+            max-width: 800px;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        h2 {
+            font-size: 2.2rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        h3 {
+            font-size: 1.6rem;
+            margin-top: 40px;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+        }
+        
+        p, li {
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        code {
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+            background-color: rgba(0,0,0,0.05);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .code-block-wrapper {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        pre {
+            background-color: var(--code-bg);
+            color: var(--code-text);
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        
+        .code-block-wrapper .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            background-color: #555;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        
+        .code-block-wrapper:hover .copy-btn {
+            opacity: 1;
+        }
+        
+        .copy-btn:hover {
+            background-color: #666;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--header-bg);
+            font-weight: 600;
+        }
+
+        .note {
+            background-color: #fffbe6;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 4px 4px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <h1>GOS Docs</h1>
+        <ul>
+            <li><a href="#introduction" class="nav-link active">Introduction</a></li>
+            <li><a href="#app-manifest" class="nav-link">The App Manifest</a></li>
+            <li><a href="#app-entry-point" class="nav-link">The Entry Point</a></li>
+            <li><a href="#sandbox" class="nav-link">Sandbox Environment</a></li>
+            <li><a href="#api-usage" class="nav-link">Using the GOS API</a></li>
+            <li><a href="#full-example" class="nav-link">Full "Hello World" Example</a></li>
+            <li><a href="#submission" class="nav-link">Submission Process</a></li>
+        </ul>
+    </div>
+
+    <div id="main-content">
+        <section id="introduction" class="content-section active">
+            <h2>Introduction to App Development</h2>
+            <p>
+                Welcome to the Genesis OS developer documentation. This guide provides the technical details required to build, test, and submit external applications for the operating system.
+            </p>
+            <p>
+                Applications in Genesis OS are composed of two core components:
+            </p>
+            <ul>
+                <li>A <strong>JSON Manifest</strong>: A metadata file that describes your application to the OS.</li>
+                <li>A <strong>JavaScript Entry Point</strong>: A single JavaScript file that contains your application's logic and is executed within a sandboxed environment.</li>
+            </ul>
+            <p>
+                This modular approach allows for secure, dynamic loading of applications without requiring changes to the core OS codebase.
+            </p>
+        </section>
+
+        <section id="app-manifest" class="content-section">
+            <h2>The Application Manifest</h2>
+            <p>
+                The manifest is a JSON file (e.g., <code>my-app.json</code>) that tells Genesis OS everything it needs to know about your application, from its name and icon to its window size and entry point.
+            </p>
+            <h3>Manifest Properties</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Property</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>id</code></td>
+                        <td>String</td>
+                        <td>A unique, URL-safe identifier for your app (e.g., "word-processor").</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td><code>title</code></td>
+                        <td>String</td>
+                        <td>The human-readable name of the application displayed in the UI.</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td><code>entry</code></td>
+                        <td>String</td>
+                        <td>The filename of the main JavaScript file (e.g., "app.js").</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td><code>description</code></td>
+                        <td>String</td>
+                        <td>A brief summary of what your application does.</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td><code>icon</code></td>
+                        <td>String</td>
+                        <td>An emoji character to represent your app on the desktop and taskbar.</td>
+                        <td>No</td>
+                    </tr>
+                     <tr>
+                        <td><code>category</code></td>
+                        <td>String</td>
+                        <td>The category your app belongs to (e.g., "Utilities", "Development", "Games").</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td><code>version</code></td>
+                        <td>String</td>
+                        <td>The version number of your application (e.g., "1.0.0").</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td><code>window</code></td>
+                        <td>Object</td>
+                        <td>An object defining the default properties of the application window.</td>
+                        <td>No</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Example Manifest</h3>
+            <div class="code-block-wrapper">
+                <button class="copy-btn">Copy</button>
+                <pre><code class="language-json">{
+  "id": "hello-world-app",
+  "title": "Hello World",
+  "description": "A simple demonstration application.",
+  "icon": "👋",
+  "category": "Utilities",
+  "version": "1.0.0",
+  "entry": "hello-world.js",
+  "window": {
+    "width": 400,
+    "height": 300,
+    "resizable": false
+  }
+}</code></pre>
+            </div>
+        </section>
+
+        <section id="app-entry-point" class="content-section">
+            <h2>The Entry Point: `initialize(GOS)`</h2>
+            <p>
+                Your application's JavaScript file must export a single function named <code>initialize</code>. When a user launches your app, Genesis OS will load this script as an ES module and call this function, passing a single argument: the <code>GOS</code> API object.
+            </p>
+            <h3>The `GOS` API Object</h3>
+            <p>
+                The <code>GOS</code> object is your application's bridge to the operating system. It provides access to sandboxed UI elements and core system services.
+            </p>
+            <table>
+                <thead>
+                    <tr><th>Property</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>GOS.app</code></td>
+                        <td>Contains metadata about the currently running app (id, title, version).</td>
+                    </tr>
+                    <tr>
+                        <td><code>GOS.user</code></td>
+                        <td>Contains information about the logged-in user (username, name, roles).</td>
+                    </tr>
+                    <tr>
+                        <td><code>GOS.window</code></td>
+                        <td>Provides methods to interact with the application's window and its content area.</td>
+                    </tr>
+                    <tr>
+                        <td><code>GOS.filesystem</code></td>
+                        <td>Provides methods for interacting with the virtual filesystem.</td>
+                    </tr>
+                    <tr>
+                        <td><code>GOS.ui</code></td>
+                        <td>Provides methods for showing OS-level UI elements like dialogs and notifications.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section id="sandbox" class="content-section">
+            <h2>The Sandbox Environment</h2>
+            <p>
+                For security and stability, every external application runs within its own sandboxed <code>&lt;iframe&gt;</code>. This means your application's script does not have direct access to the main OS document.
+            </p>
+            <h3>Accessing the DOM</h3>
+            <p>
+                To add HTML and CSS to your application's window, you must use the container element provided by the GOS API. This ensures your UI is rendered inside the correct iframe.
+            </p>
+            <div class="code-block-wrapper">
+                <button class="copy-btn">Copy</button>
+                <pre><code class="language-javascript">export function initialize(GOS) {
+    // Get the document object of the sandboxed iframe
+    const doc = GOS.window.getContainer().ownerDocument;
+
+    // Get the body of the iframe to inject your HTML
+    const body = doc.body;
+
+    // Inject your application's UI
+    body.innerHTML = `&lt;h1&gt;Hello, ${GOS.user.name}!&lt;/h1&gt;`;
+}</code></pre>
+            </div>
+            <div class="note">
+                <strong>Important:</strong> When creating UI elements or adding event listeners, always use the sandboxed <code>doc</code> object (e.g., <code>doc.createElement()</code>, <code>doc.getElementById()</code>) instead of the global <code>document</code>.
+            </div>
+        </section>
+
+        <section id="api-usage" class="content-section">
+            <h2>Using the GOS API</h2>
+            <p>The GOS object provides a clean and secure way to perform common tasks.</p>
+
+            <h3>Displaying a Dialog</h3>
+            <p>Use <code>GOS.ui.showDialog()</code> to show a modal dialog. This function returns a Promise that resolves when the user closes the dialog.</p>
+            <div class="code-block-wrapper">
+                <button class="copy-btn">Copy</button>
+                <pre><code class="language-javascript">async function askForName(GOS) {
+    const dialogBody = `&lt;div class="form-row"&gt;
+        &lt;label for="userName"&gt;Please enter your name:&lt;/label&gt;
+        &lt;input type="text" id="userName"&gt;
+    &lt;/div&gt;`;
+
+    const getFormData = () => ({
+        name: window.parent.document.getElementById('userName').value
+    });
+
+    const result = await GOS.ui.showDialog('Greeting', dialogBody, { 
+        buttons: ['Cancel', 'Submit'],
+        getFormData: getFormData 
+    });
+
+    if (result.button === 'Submit' && result.formData.name) {
+        GOS.ui.showNotification('Success', `Hello, ${result.formData.name}!`);
+    }
+}</code></pre>
+            </div>
+            <div class="note">
+                <strong>Note on Dialogs:</strong> Because dialogs are rendered in the main OS document, the <code>getFormData</code> callback must use <code>window.parent.document.getElementById()</code> to find the input elements correctly.
+            </div>
+
+            <h3>Showing a Notification</h3>
+            <p>Use <code>GOS.ui.showNotification()</code> to display a non-blocking "toast" message.</p>
+            <div class="code-block-wrapper">
+                <button class="copy-btn">Copy</button>
+                <pre><code class="language-javascript">GOS.ui.showNotification(
+    'File Saved', 
+    'Your document was saved successfully.',
+    3000 // Duration in milliseconds
+);</code></pre>
+            </div>
+
+            <h3>Reading a File</h3>
+            <p>Use the asynchronous <code>GOS.filesystem.readFile()</code> method.</p>
+             <div class="code-block-wrapper">
+                <button class="copy-btn">Copy</button>
+                <pre><code class="language-javascript">async function loadConfig(GOS) {
+    try {
+        const filePath = `/users/${GOS.user.username}/Documents/config.txt`;
+        const file = await GOS.filesystem.readFile(filePath);
+        console.log('File content:', file.content);
+    } catch (error) {
+        GOS.ui.showNotification('Error', 'Could not read config file.', 4000);
+    }
+}</code></pre>
+            </div>
+        </section>
+
+        <section id="full-example" class="content-section">
+            <h2>Full "Hello World" Example</h2>
+            <p>Here are the two files needed for a complete, installable "Hello World" application.</p>
+            
+            <h3>1. Manifest: `hello-world.json`</h3>
+            <div class="code-block-wrapper">
+                <button class="copy-btn">Copy</button>
+                <pre><code class="language-json">{
+  "id": "hello-world",
+  "title": "Hello World",
+  "description": "A simple demonstration application.",
+  "icon": "👋",
+  "version": "1.0.0",
+  "entry": "hello-world.js",
+  "window": {
+    "width": 450,
+    "height": 250,
+    "resizable": false
+  }
+}</code></pre>
+            </div>
+
+            <h3>2. Entry Point: `hello-world.js`</h3>
+            <div class="code-block-wrapper">
+                <button class="copy-btn">Copy</button>
+                <pre><code class="language-javascript">export function initialize(GOS) {
+    const doc = GOS.window.getContainer().ownerDocument;
+    const body = doc.body;
+
+    // Apply some basic styling
+    const style = doc.createElement('style');
+    style.textContent = \`
+        body { 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            text-align: center; 
+            font-family: sans-serif;
+            background-color: #2c2c2c;
+            color: #f0f0f0;
+        }
+        button { 
+            padding: 10px 20px; 
+            font-size: 1rem; 
+            margin-top: 20px; 
+            cursor: pointer;
+            border: 1px solid #555;
+            background-color: #444;
+            color: #fff;
+            border-radius: 5px;
+        }
+    \`;
+    doc.head.appendChild(style);
+
+    // Set the initial HTML content
+    body.innerHTML = \`
+        &lt;div&gt;
+            &lt;h1&gt;Hello, ${GOS.user.name}!&lt;/h1&gt;
+            &lt;p&gt;This is your first Genesis OS application.&lt;/p&gt;
+            &lt;button id="greetBtn"&gt;Click Me&lt;/button&gt;
+        &lt;/div&gt;
+    \`;
+
+    // Add an event listener
+    const greetBtn = doc.getElementById('greetBtn');
+    greetBtn.addEventListener('click', () => {
+        GOS.ui.showNotification(
+            'Greetings!',
+            'You clicked the button!',
+            2500
+        );
+    });
+}</code></pre>
+            </div>
+        </section>
+
+        <section id="submission" class="content-section">
+            <h2>Submission Process</h2>
+            <p>
+                Once your application is complete, you can submit it for review through the **Developer Center** application within Genesis OS.
+            </p>
+            <ol>
+                <li>Launch the "Developer Center" application from the desktop or start menu.</li>
+                <li>Copy the entire contents of your JSON manifest file and paste it into the "Manifest" text area.</li>
+                <li>Copy the entire contents of your JavaScript entry point file and paste it into the "Application Code" text area.</li>
+                <li>Click the "Submit for Review" button.</li>
+            </ol>
+            <p>
+                An administrator will review your submission. If approved, your application will be installed into the `/apps/` directory and will become available to all users in the App Store.
+            </p>
+        </section>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const contentSections = document.querySelectorAll('.content-section');
+            const copyButtons = document.querySelectorAll('.copy-btn');
+
+            // Handle navigation
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href').substring(1);
+
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+
+                    contentSections.forEach(section => {
+                        section.classList.remove('active');
+                        if (section.id === targetId) {
+                            section.classList.add('active');
+                        }
+                    });
+                });
+            });
+
+            // Handle copy buttons
+            copyButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const codeBlock = button.nextElementSibling.querySelector('code');
+                    const text = codeBlock.innerText;
+                    
+                    navigator.clipboard.writeText(text).then(() => {
+                        button.textContent = 'Copied!';
+                        setTimeout(() => {
+                            button.textContent = 'Copy';
+                        }, 2000);
+                    }).catch(err => {
+                        console.error('Failed to copy text: ', err);
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>

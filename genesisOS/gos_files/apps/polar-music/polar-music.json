@@ -1,0 +1,16 @@
+{
+    "id": "polar-music",
+    "title": "Polar Musical Language Model",
+    "description": "Generate sequence sets, build a polar representation, entangle them into one melody, and export the plot as an image or the sound as a WAV file.",
+    "icon": "\u266e",
+    "category": "Science",
+    "version": "1.1.0",
+    "author": "GOS User",
+    "entry": "polar-music.js",
+    "permissions": [],
+    "window": {
+        "width": 1050,
+        "height": 720,
+        "resizable": true
+    }
+}

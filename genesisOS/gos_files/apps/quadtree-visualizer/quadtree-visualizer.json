@@ -1,0 +1,18 @@
+{
+    "id": "quadtree-visualizer",
+    "title": "Quadtree Visualizer",
+    "description": "An interactive tool to create, visualize, and customize quadtrees. Subdivide cells, add text\/images, and export your creations.",
+    "version": "1.0.0",
+    "author": "GOS Conversion",
+    "icon": "\ud83c\udf33",
+    "category": "Development",
+    "entry": "quadtree-visualizer.js",
+    "permissions": [
+        "filesystem.write.user.*"
+    ],
+    "window": {
+        "width": 1250,
+        "height": 700,
+        "resizable": true
+    }
+}
