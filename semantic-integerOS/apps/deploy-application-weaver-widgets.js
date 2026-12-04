@@ -2,6 +2,7 @@ import { createTypePreview, mountDefinition } from './weaver-runtime.js';
 import { MAX_GENERATOR_SOURCE, generateWidgetTypes, generatorExample } from './weaver-type-generator.js';
 import { mountDataComposer } from './weaver-data-studio.js';
 import { bookTypeGenerator } from './book-weaver-project.js';
+import { terminalTypeGenerator } from './terminal-shell-project.js';
 
 const draftKey = 'semantic-integerOS.widget-studio.draft.v1';
 const format = value => JSON.stringify(value, null, 2);
@@ -84,7 +85,8 @@ export function mount(root, services, payload) {
 
     function refreshLibrary() {
         library.replaceChildren(new Option('Open source…', ''), new Option('New widget type', 'new'),
-            new Option('Counter generator', 'example'), new Option('Book Weaver widget generator', 'book-generator'));
+            new Option('Counter generator', 'example'), new Option('Book Weaver widget generator', 'book-generator'),
+            new Option('Terminal Shell widget generator', 'terminal-generator'));
         const installed = document.createElement('optgroup');
         installed.label = 'Edit deployed type';
         for (const type of services.widgetTypes.list()) installed.append(new Option(type.title + ' · ' + type.id, 'edit/' + type.id));
@@ -180,6 +182,8 @@ export function mount(root, services, payload) {
             replaceSource('Counter generator', generatorExample());
         } else if (choice === 'book-generator') {
             replaceSource('Book Weaver widget generator', bookTypeGenerator());
+        } else if (choice === 'terminal-generator') {
+            replaceSource('Terminal Shell widget generator', terminalTypeGenerator());
         } else if (choice === 'new') {
             replaceSource('New widget type', { version: 1, id: 'my-button', title: 'My button', base: 'button',
                 label: 'Run', value: '', parameters: [], program: [] });

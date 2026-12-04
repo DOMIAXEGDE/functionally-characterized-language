@@ -1,5 +1,6 @@
 import { files } from "./files.js";
 import { deploymentRegistry, widgetTypeRegistry } from "./deployments.js";
+import { createDesktopPaths, DesktopEvents } from "./event-paths.js";
 
 const byId = id => document.getElementById(id);
 
@@ -77,22 +78,35 @@ class ProcessManager {
             const module = await import(new URL(app.entry, document.baseURI).href);
             if (this.processes.get(app.id) !== process) return;
             const client = app.definition
-                ? module.mountDefinition(content, app.definition)
+                ? module.mountDefinition(content, app.definition, { services: this.services })
                 : await module.mount(content, this.services, payload);
             if (this.processes.get(app.id) !== process) {
                 client?.dispose?.();
                 return;
             }
             process.client = client;
+            process.mounted = true;
             content.removeAttribute("aria-busy");
             this.emit("started", app);
         } catch (error) {
             if (this.processes.get(app.id) !== process) return;
+            process.error = error;
             content.removeAttribute("aria-busy");
             const message = app.title + " could not open. " + error.message;
             content.replaceChildren(element("p", "app-error", message));
             this.services.notify(message);
         }
+    }
+
+    async running(id, { launch = false, payload } = {}) {
+        const opening = (launch || !this.processes.has(id)) ? this.open(id, payload) : null;
+        const process = this.processes.get(id);
+        await (opening ?? process?.ready);
+        if (process?.error) throw process.error;
+        if (!process?.mounted || this.processes.get(id) !== process) {
+            throw new Error("Application closed before it was ready: " + id);
+        }
+        return process;
     }
 
     createWindow(app) {
@@ -387,7 +401,7 @@ async function boot() {
         timeout = window.setTimeout(() => { notification.hidden = true; }, 4500);
     }
     const services = {
-        events: new EventTarget(),
+        events: new DesktopEvents(),
         files,
         notify,
         open: (id, payload) => manager.open(id, payload)
@@ -404,6 +418,7 @@ async function boot() {
         refreshLaunchers();
         services.events.dispatchEvent(new CustomEvent("applications:changed", { detail: { id } }));
     });
+    services.paths = createDesktopPaths(services, registry, manager, byId("theme-select"));
     const issues = await Promise.all([
         restoreDeployments("widget types", services.widgetTypes),
         restoreDeployments("applications", services.applications)
@@ -413,6 +428,10 @@ async function boot() {
         const { installBookWeaver } = await import('../apps/book-weaver-project.js');
         await installBookWeaver(services, document);
     } catch (error) { issues.push('Could not install Book Weaver. ' + error.message); }
+    try {
+        const { installTerminalShell } = await import('../apps/terminal-shell-project.js');
+        await installTerminalShell(services, document);
+    } catch (error) { issues.push('Could not install Terminal Shell. ' + error.message); }
     if (issues.some(Boolean)) notify(issues.filter(Boolean).join(" "));
     const requestedApp = new URLSearchParams(location.search).get('app');
     services.open(registry.has(requestedApp) ? requestedApp : "charset");

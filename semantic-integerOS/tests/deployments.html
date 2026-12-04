@@ -12,6 +12,7 @@ import { crosswalkGenerator } from '../apps/weaver-data-studio.js';
 import { generateWidgetTypes } from '../apps/weaver-type-generator.js';
 import { bookTypeGenerator, designBookWeaver, installBookWeaver } from '../apps/book-weaver-project.js';
 import { BOOK_BLOCK_CONTROLS } from '../apps/book-palette.js';
+import { terminalTypeGenerator, designTerminalShell, installTerminalShell } from '../apps/terminal-shell-project.js';
 
 const results = document.getElementById('results');
 const databaseName = 'weaver-test-' + crypto.randomUUID();
@@ -109,9 +110,17 @@ try {
     const fresh = widgetTypeRegistry(() => {}, typeStore);
     await fresh.restore();
     check(!fresh.get(extra.id) && ids.every(id => fresh.get(id)), 'Restore every installed cell and no partial writes');
-    const bookServices = { widgetTypes: fresh, applications: reopened };
-    await installBookWeaver(bookServices, document);
+    const services = { widgetTypes: fresh, applications: reopened };
+    await installBookWeaver(services, document);
     const published = reopened.get('book-weaver');
+    const bookSession = mountDefinition(document.createElement('div'), published, {simulation:true});
+    try {
+        await bookSession.useWidget('write', 'insert', {value:'code-block'});
+        await bookSession.useWidget('write', 'body', {value:'Unsubmitted edit'});
+        await bookSession.useWidget('compile', 'export-mode', {});
+        check(bookSession.session.pageId === 'write' && await bookSession.useWidget('write', 'body', {}) === 'Unsubmitted edit',
+            'Reading an off-page widget preserves the active page and its unsubmitted code');
+    } finally { bookSession.dispose(); }
     const generated = generateWidgetTypes(JSON.stringify(bookTypeGenerator()));
     const bookWidgets = published.pages.flatMap(page => page.widgets);
     check(bookWidgets.length + BOOK_BLOCK_CONTROLS.length === generated.length &&
@@ -141,9 +150,24 @@ try {
     const bookType = fresh.get(generated[0].id);
     await fresh.deploy({ ...bookType, label: 'Revised studio label' }, bookType);
     await reopened.deploy({ ...published, title: 'My book editor' }, published);
-    await installBookWeaver(bookServices, document);
+    await installBookWeaver(services, document);
     check(fresh.get(bookType.id).label === 'Revised studio label' && reopened.get('book-weaver').title === 'My book editor',
         'Preserve widget and application revisions when provisioning runs again');
+    await installTerminalShell(services, document);
+    const terminal = reopened.get('terminal-shell');
+    const terminalTypes = generateWidgetTypes(JSON.stringify(terminalTypeGenerator()));
+    check(terminalTypes.length === 6 && terminalTypes.every(type => fresh.get(type.id).terminalRole === type.terminalRole),
+        'Generate and install the Terminal Shell controls through Widget Studio');
+    check(JSON.stringify(terminal) === JSON.stringify(designTerminalShell(fresh.list())),
+        'Build the deployed Terminal Shell from the installed Application Weaver palette');
+    const pathType = fresh.get('terminal-path');
+    await fresh.deploy({ ...pathType, label: 'Select an event' }, pathType);
+    await reopened.deploy({ ...terminal, title: 'My terminal' }, terminal);
+    await installTerminalShell(services, document);
+    check(designTerminalShell(fresh.list()).pages[0].widgets[0].label === 'Select an event' &&
+        reopened.get('terminal-shell').title === 'My terminal' &&
+        reopened.get('terminal-shell').pages[0].widgets[0].label === pathType.label,
+        'Rebuild Terminal Shell from edited controls while preserving its saved application on restart');
     results.dataset.result = 'passed';
 } catch (error) {
     results.dataset.result = 'failed';

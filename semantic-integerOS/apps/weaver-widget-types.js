@@ -1,6 +1,7 @@
 import { DATA_EXAMPLES, DATA_FAMILIES, DATA_TARGETS, produceData } from './weaver-data.js';
 import { BOOK_CONTROLS } from './book-controls.js';
 import { BOOK_BLOCK_CONTROLS } from './book-palette.js';
+import { TERMINAL_CONTROLS } from './terminal-shell-controls.js';
 
 export const WIDGET_TYPES = Object.freeze({
     heading: { title: 'Heading', event: null },
@@ -24,6 +25,7 @@ const has = (record, key) => Object.hasOwn(record, key);
 export const editableValue = type => ['input', 'output', 'dropdown', 'search'].includes(type);
 export const hasChoices = type => type === 'dropdown' || type === 'search';
 const bookBases = new Map([...BOOK_CONTROLS, ...BOOK_BLOCK_CONTROLS].map(({ role, base }) => [role, base]));
+const terminalBases = new Map(TERMINAL_CONTROLS.map(({ role, base }) => [role, base]));
 const dataKind = kind => kind === 'auto' || DATA_FAMILIES.includes(kind);
 const numericKind = kind => /^(?:[SU](?:8|16|32|64)|F(?:32|64))$/.test(kind);
 
@@ -77,7 +79,7 @@ export function validateChoices(choices, base) {
 }
 
 export function validateChoiceValue(widget, value) {
-    if (widget.type === 'dropdown' && !widget.template?.bookRole && value !== '' && !widget.choices?.includes(value)) {
+    if (widget.type === 'dropdown' && !widget.template?.bookRole && !widget.template?.terminalRole && value !== '' && !widget.choices?.includes(value)) {
         throw new Error(widget.id + ' needs a value from its choices.');
     }
 }
@@ -162,7 +164,7 @@ function wholeParameter(value) {
 
 /** Validate the reusable type independently of any application or desktop registry. */
 export function validateWidgetType(raw) {
-    record(raw, 'Widget type', ['version', 'id', 'title', 'base', 'label', 'value', 'parameters', 'program', 'dataType', 'choices', 'bookRole']);
+    record(raw, 'Widget type', ['version', 'id', 'title', 'base', 'label', 'value', 'parameters', 'program', 'dataType', 'choices', 'bookRole', 'terminalRole']);
     if (raw.version !== 1) throw new Error('Expected widget type version 1.');
     const typeId = id(raw.id, 'Widget type ID');
     if (has(WIDGET_TYPES, typeId)) throw new Error('A built-in widget type uses the ID "' + typeId + '".');
@@ -182,6 +184,15 @@ export function validateWidgetType(raw) {
             throw new Error('Book widget values and choices come from the manuscript.');
         }
         type.bookRole = raw.bookRole;
+    }
+    if (raw.terminalRole !== undefined) {
+        if (raw.bookRole !== undefined || terminalBases.get(raw.terminalRole) !== type.base) {
+            throw new Error('Invalid Terminal Shell role or base for "' + raw.terminalRole + '".');
+        }
+        if (raw.choices !== undefined || raw.dataType !== undefined || type.value) {
+            throw new Error('Terminal widget values and choices come from the shell session.');
+        }
+        type.terminalRole = raw.terminalRole;
     }
     if (raw.choices !== undefined) type.choices = validateChoices(raw.choices, type.base);
     if (raw.dataType !== undefined) type.dataType = validateDataType(raw.dataType, type.base);

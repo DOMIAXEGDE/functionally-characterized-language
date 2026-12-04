@@ -22,6 +22,7 @@ $jsonFlags = JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT;
     <link rel="stylesheet" href="apps/application-weaver.css">
     <link rel="stylesheet" href="apps/widget-studio.css">
     <link rel="stylesheet" href="apps/book-editor.css">
+    <link rel="stylesheet" href="apps/terminal-shell.css">
     <title>Semantic Integer OS</title>
 </head>
 <body>

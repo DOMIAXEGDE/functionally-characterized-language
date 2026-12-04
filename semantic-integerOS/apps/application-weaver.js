@@ -3,6 +3,7 @@ import { DATA_EXAMPLES, DATA_FAMILIES, DATA_TARGETS, produceData, renderData } f
 import { editableValue, hasChoices } from './weaver-widget-types.js';
 import { BOOK_BLOCK_CONTROLS } from './book-palette.js';
 import { designBookWeaver } from './book-weaver-project.js';
+import { designTerminalShell } from './terminal-shell-project.js';
 
 const draftKey = 'semantic-integerOS.weaver.draft.v1';
 const actionChoices = Object.entries(ACTION_TYPES).map(([op, spec]) => [op, spec.title]);
@@ -152,7 +153,8 @@ export function mount(root, services, payload) {
 
     function refreshProjects() {
         project.replaceChildren(new Option('Project…', ''), new Option('New application', 'new'),
-            new Option('Open example', 'example'), new Option('Build Book Weaver from palette', 'book-design'));
+            new Option('Open example', 'example'), new Option('Build Book Weaver from palette', 'book-design'),
+            new Option('Build Terminal Shell from palette', 'terminal-design'));
         const group = node('optgroup');
         group.label = 'Edit deployed application';
         for (const app of services.applications.list()) group.append(new Option(app.title + ' · ' + app.id, 'edit/' + app.id));
@@ -290,7 +292,8 @@ export function mount(root, services, payload) {
         const title = WIDGET_TYPES[item.type].event === 'click' ? 'On click' : 'On change';
         header.append(node('h3', '', title));
         const sources = referenceChoices('widget');
-        const managed = new Set(draft.pages.flatMap(owner => owner.widgets.filter(w => w.template?.bookRole).map(w => w.id)));
+        const managed = new Set(draft.pages.flatMap(owner => owner.widgets
+            .filter(w => w.template?.bookRole || w.template?.terminalRole).map(w => w.id)));
         const targets = sources.filter(([id]) => !managed.has(id));
         function programChanged() { changed(); renderInspector(); }
         const add = button('Add action', () => {
@@ -428,6 +431,8 @@ export function mount(root, services, payload) {
             } else {
                 inspector.append(node('p', 'weaver-hint', 'This control reads or edits the active manuscript.'));
             }
+        } else if (widget.template?.terminalRole) {
+            inspector.append(node('p', 'weaver-hint', 'This control uses the active terminal session.'));
         } else if (editableValue(widget.type)) {
             inspector.append(dataFields(widget));
             if (hasChoices(widget.type)) {
@@ -554,8 +559,9 @@ export function mount(root, services, payload) {
             next = { version: 1, id, title: 'Untitled application', description: '',
                 pages: [{ id: 'main', title: 'Main page', widgets: [] }] };
         } else if (action === 'example') next = createExample();
-        else if (action === 'book-design') {
-            try { next = designBookWeaver(services.widgetTypes.list()); }
+        else if (action === 'book-design' || action === 'terminal-design') {
+            const build = action === 'book-design' ? designBookWeaver : designTerminalShell;
+            try { next = build(services.widgetTypes.list()); }
             catch (error) { report(error.message, true); return; }
             installed = services.applications.get(next.id) || null;
         }
@@ -566,11 +572,12 @@ export function mount(root, services, payload) {
         }
         endSimulation();
         draft = next; original = installed;
-        dirty = action === 'book-design' && JSON.stringify(next) !== JSON.stringify(installed);
+        const built = action === 'book-design' || action === 'terminal-design';
+        dirty = built && JSON.stringify(next) !== JSON.stringify(installed);
         pendingBindings = {};
         choose(draft.pages[0], null, true);
         updateBar();
-        report(action === 'book-design' ? 'Book Weaver built from the deployed widget palette.' :
+        report(built ? next.title + ' built from the deployed widget palette.' :
             installed ? 'Editing a deployed application' : 'Application draft');
         saveDraft();
     });

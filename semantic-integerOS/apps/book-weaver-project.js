@@ -1,7 +1,7 @@
 import { BOOK_CONTROLS, BOOK_PAGES } from './book-controls.js';
 import { BOOK_BLOCK_CONTROLS } from './book-palette.js';
-import { generateWidgetTypes } from './weaver-type-generator.js';
-import { instantiateWidgetType, mountDefinition, validateDefinition } from './weaver-runtime.js';
+import { installWovenProject } from './install-woven-project.js';
+import { instantiateWidgetType, validateDefinition } from './weaver-runtime.js';
 
 const library = [...BOOK_CONTROLS, ...BOOK_BLOCK_CONTROLS];
 
@@ -38,40 +38,9 @@ export function designBookWeaver(types) {
         description: 'Write and arrange book pages, design their widgets and compile a PDF.', pages });
 }
 
-// Exercise the same mounted controls as the designer, in an isolated simulation before deployment.
-function simulateBookWeaver(definition, document) {
-    const root = document.createElement('div');
-    const simulation = mountDefinition(root, definition, { simulation: true });
-    try {
-        for (const { id, widgets } of definition.pages) {
-            if (simulation.session.pageId !== id) root.querySelector('button[data-page="' + id + '"]').click();
-            if (simulation.session.pageId !== id) throw new Error('Could not simulate the ' + id + ' page.');
-            for (const widget of widgets) {
-                const row = root.querySelector('[data-widget-id="' + widget.id + '"]');
-                if (!row) throw new Error('Simulation did not render ' + widget.label + '.');
-                const selector = widget.type === 'dropdown' ? 'select' : widget.type === 'search' ? 'input[type="search"]' : null;
-                if (selector && !row.matches(selector) && !row.querySelector(selector)) {
-                    throw new Error('Simulation did not render the ' + widget.type + ' control for ' + widget.label + '.');
-                }
-            }
-        }
-    } finally { simulation.dispose(); }
-}
-
-export async function installBookWeaver({ widgetTypes, applications }, document) {
-    const missing = library.filter(({ role }) => !widgetTypes.get('book-' + role));
-    if (missing.length) {
-        const generated = generateWidgetTypes(JSON.stringify(bookTypeGenerator()));
-        const missingIds = new Set(missing.map(({ role }) => 'book-' + role));
-        await widgetTypes.installSet(generated.filter(type => missingIds.has(type.id)));
-    }
-    // Restoring a desktop must retain author edits to both the source palette and the deployed application.
-    if (applications.get('book-weaver')) return;
-    const project = designBookWeaver(widgetTypes.list());
-    simulateBookWeaver(project, document);
-    try { await applications.deploy(project); }
-    catch (error) {
-        // A second tab can win first deployment between restore() and the compare-and-write transaction.
-        if (!applications.get(project.id)) throw error;
-    }
+export function installBookWeaver(services, document) {
+    return installWovenProject(services, document, {
+        id: 'book-weaver', typeIds: library.map(({ role }) => 'book-' + role),
+        generator: bookTypeGenerator, design: designBookWeaver
+    });
 }

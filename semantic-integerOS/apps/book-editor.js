@@ -534,8 +534,9 @@ export function createBookEditor({root, definition, simulation = false, onEvent}
             }
             refresh();
             focusSelected();
-            if (row.widget.type === 'input') onEvent?.({ widgetId: row.widget.id, event: 'change', value: valueOf('layout') });
+            if (row.widget.type === 'input') return onEvent?.({ widgetId: row.widget.id, event: 'change', value: valueOf('layout') });
         }
+        row.place = place;
         row.control.addEventListener('click', event => {
             const id = event.target.closest('[data-block]')?.dataset.block;
             if (id && id !== blockId) place(id);
@@ -772,15 +773,16 @@ export function createBookEditor({root, definition, simulation = false, onEvent}
             if (closed || mounted.get(widget.id) !== row) return;
             indicate(role, error?.message || result || '', Boolean(error));
             refresh();
-            onEvent?.({widgetId: widget.id, event: spec.base === 'button' ? 'click' : 'change', value: eventValue, error: error?.message || null});
+            return onEvent?.({widgetId: widget.id, event: spec.base === 'button' ? 'click' : 'change', value: eventValue, error: error?.message || null});
         }
         function interact(value, action = () => handle(spec.kind ? 'insert' : role, value, row)) {
             try {
                 const result = action();
-                if (result && typeof result.then === 'function') result.then(message => finish(value, message), error => finish(value, '', error));
-                else finish(value, result);
-            } catch (error) { finish(value, '', error); }
+                if (result && typeof result.then === 'function') return result.then(message => finish(value, message), error => finish(value, '', error));
+                return finish(value, result);
+            } catch (error) { return finish(value, '', error); }
         }
+        row.interact = interact;
         if (role === 'project' || role === 'insert' || spec.kind === 'png_image') {
             const embedsImage = role !== 'project';
             const file = element('input');
@@ -845,6 +847,30 @@ export function createBookEditor({root, definition, simulation = false, onEvent}
     if (!simulation) view?.addEventListener('pagehide', flush);
     return {
         render, refresh, readValue: widget => propertyRoles.has(widget.template.bookRole) ? properties.readValue(widget) : valueOf(widget.template.bookRole),
+        manuscript(source) {
+            if (source !== undefined) {
+                load(importBook(typeof source === 'string' ? source : JSON.stringify(source)));
+                refresh();
+            }
+            return JSON.parse(exportBook(book));
+        },
+        invokeWidget(widget, value) {
+            const row = mounted.get(widget.id);
+            if (!row) throw new Error('Book control is no longer mounted.');
+            if (propertyRoles.has(row.role)) return properties.invokeWidget(widget, value);
+            if (row.control.disabled) throw new Error(widget.label + ' is disabled.');
+            if (row.role === 'layout') {
+                const {widget_id, x, y} = JSON.parse(value);
+                if (!page().widgets.some(item => item.widget_id === widget_id)) throw new Error('Unknown layout block.');
+                if ((x !== undefined || y !== undefined) && ![x,y].every(Number.isFinite)) throw new Error('Expected layout coordinates x and y.');
+                return row.place(widget_id, x, y);
+            }
+            if (row.control.options && !Array.from(row.control.options).some(option => option.value === value)) {
+                throw new Error('Choose an available value for ' + widget.label + '.');
+            }
+            row.editing = false;
+            return row.interact(value ?? '');
+        },
         resetPage() {
             flush();
             properties.resetPage();

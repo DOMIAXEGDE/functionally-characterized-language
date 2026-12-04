@@ -51,7 +51,7 @@ export function createPropertyEditor({ doc = document, getBlock, getTemplate, ap
     }
 
     function event(row, value, error) {
-        onEvent?.({widgetId: row.widget.id, event: 'change', value, error: error?.message});
+        return onEvent?.({widgetId: row.widget.id, event: 'change', value, error: error?.message});
     }
 
     function buildValueControl(row, {descriptor, type, source}) {
@@ -67,12 +67,13 @@ export function createPropertyEditor({ doc = document, getBlock, getTemplate, ap
             for (const bound of ['min','max']) if (Number.isFinite(descriptor?.[bound])) control[bound] = descriptor[bound];
         } else control.rows = ['array', 'object'].includes(type) ? 5 : 2;
         control.setAttribute('aria-label', row.widget.label);
-        control.addEventListener(choices ? 'change' : 'input', () => {
-            draft = control.value;
+        row.change = value => {
+            draft = value;
             message = '';
             refresh();
-            event(row, draft);
-        });
+            return event(row, draft);
+        };
+        control.addEventListener(choices ? 'change' : 'input', () => row.change(control.value));
         row.control?.remove();
         row.control = control;
         row.label.append(control);
@@ -125,8 +126,7 @@ export function createPropertyEditor({ doc = document, getBlock, getTemplate, ap
             if (role === 'apply-property') options(control, [
                 ['', 'Choose a scope…'], ['block', 'This block'], ['same', 'Matching blocks on this page']
             ]);
-            control.addEventListener('change', () => {
-                const choice = control.value;
+            row.change = choice => {
                 let failure;
                 try {
                     if (role === 'property') selected = choice;
@@ -144,8 +144,9 @@ export function createPropertyEditor({ doc = document, getBlock, getTemplate, ap
                 }
                 failed = Boolean(failure);
                 refresh();
-                event(row, choice, failure);
-            });
+                return event(row, choice, failure);
+            };
+            control.addEventListener('change', () => row.change(control.value));
         }
         refresh();
         return wrapper;
@@ -153,6 +154,14 @@ export function createPropertyEditor({ doc = document, getBlock, getTemplate, ap
 
     return {
         render, refresh,
+        invokeWidget(widget, value) {
+            const row = rows.get(widget.id);
+            if (row.control.disabled) throw new Error(widget.label + ' is disabled.');
+            if (row.control.options && !Array.from(row.control.options).some(option => option.value === value)) {
+                throw new Error('Choose an available value for ' + widget.label + '.');
+            }
+            return row.change(value);
+        },
         readValue(widget) {
             const current = state();
             return widget.template.bookRole === 'property' ? selected :

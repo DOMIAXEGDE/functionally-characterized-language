@@ -1,6 +1,7 @@
 import { decodeId, encodeString } from '../assets/charset.js';
 import { renderData } from './weaver-data.js';
 import { createBookEditor } from './book-editor.js';
+import { createTerminalShell } from './terminal-shell.js';
 
 import {
     WIDGET_TYPES, WEAVER_LIMITS, createWidget, editableValue, record, text, id, list, integer,
@@ -66,6 +67,9 @@ export function validateDefinition(input) {
             if (role && (widget.value || (raw.choices !== undefined && role !== 'insert') || raw.dataType !== undefined)) {
                 throw new Error('Book widget values and choices come from the manuscript.');
             }
+            if (widget.template?.terminalRole && (widget.value || raw.choices !== undefined || raw.dataType !== undefined)) {
+                throw new Error('Terminal widget values and choices come from the event and script catalogs.');
+            }
             if (raw.choices !== undefined) widget.choices = validateChoices(raw.choices, widget.type);
             validateChoiceValue(widget, widget.value);
             if (raw.dataType !== undefined) {
@@ -98,6 +102,8 @@ export function validateDefinition(input) {
                 throw new Error(where + ' must name an input or output widget, dropdown or search control.');
             } else if (field === 'target' && widgets.get(value).template?.bookRole) {
                 throw new Error(where + ' cannot overwrite a manuscript control.');
+            } else if (field === 'target' && widgets.get(value).template?.terminalRole) {
+                throw new Error(where + ' cannot overwrite a terminal control.');
             }
             return value;
         });
@@ -131,7 +137,7 @@ function startSession(definition) {
             pageId = nextId;
             return { widgetId: null, event: 'navigate', pageId, steps: 0, error: null };
         },
-        dispatch(widgetId, input, readBookValue) {
+        dispatch(widgetId, input, readManagedValue) {
             const widget = pages.get(pageId).widgets.find(item => item.id === widgetId);
             if (!widget) throw new Error('Widget "' + widgetId + '" is not on the current page.');
             const event = WIDGET_TYPES[widget.type].event;
@@ -149,15 +155,15 @@ function startSession(definition) {
             }
             function read(source) {
                 const field = widgets.get(source);
-                if (field.template?.bookRole && source !== widgetId) {
-                    return readBookValue?.(field) ?? next[source];
+                if ((field.template?.bookRole || field.template?.terminalRole) && source !== widgetId) {
+                    return readManagedValue?.(field) ?? next[source];
                 }
                 return data[source]?.value ?? next[source];
             }
             let nextPage = pageId;
             if (event === 'change') {
-                if (widget.template?.bookRole) {
-                    if (typeof input !== 'string') throw new Error('Expected book widget text.');
+                if (widget.template?.bookRole || widget.template?.terminalRole) {
+                    if (typeof input !== 'string') throw new Error('Expected widget text.');
                     next[widgetId] = input;
                 } else write(widgetId, input);
             }
@@ -240,17 +246,23 @@ export function mountDefinition(root, input, { onEvent, simulation = false, serv
     app.append(section);
 
     const bindings = new Map();
+    function readManagedValue(widget) {
+        return widget.template?.terminalRole ? terminal?.readValue(widget) : book?.readValue(widget);
+    }
+    function managedEvent(entry) {
+        return run(entry.widgetId, entry.event, () => {
+            if (entry.error) throw new Error(entry.error);
+            const widget = definition.pages.find(page => page.id === session.pageId).widgets.find(item => item.id === entry.widgetId);
+            if (!widget || !WIDGET_TYPES[widget.type].event) {
+                return { widgetId: entry.widgetId, event: entry.event, pageId: session.pageId, steps: 0, error: null };
+            }
+            return session.dispatch(entry.widgetId, entry.value ?? '', readManagedValue);
+        });
+    }
     const book = definition.pages.some(page => page.widgets.some(widget => widget.template?.bookRole))
-        ? createBookEditor({ root, definition, services, simulation, getPageId: () => session.pageId, onEvent(entry) {
-            run(entry.widgetId, entry.event, () => {
-                if (entry.error) throw new Error(entry.error);
-                const widget = definition.pages.find(page => page.id === session.pageId).widgets.find(item => item.id === entry.widgetId);
-                if (!widget || !WIDGET_TYPES[widget.type].event) {
-                    return { widgetId: entry.widgetId, event: entry.event, pageId: session.pageId, steps: 0, error: null };
-                }
-                return session.dispatch(entry.widgetId, entry.value ?? '', book.readValue);
-            });
-        } }) : null;
+        ? createBookEditor({ root, definition, services, simulation, getPageId: () => session.pageId, onEvent: managedEvent }) : null;
+    const terminal = definition.pages.some(page => page.widgets.some(widget => widget.template?.terminalRole))
+        ? createTerminalShell({root, definition, services, simulation, onEvent: managedEvent}) : null;
     function synchronize() {
         for (const [widgetId, binding] of bindings) {
             const { row, control, widget, caption, preview } = binding;
@@ -276,6 +288,8 @@ export function mountDefinition(root, input, { onEvent, simulation = false, serv
     function renderPage() {
         const page = definition.pages.find(item => item.id === session.pageId);
         book?.resetPage?.();
+        terminal?.resetPage();
+        widgets.classList.toggle('terminal-shell', page.widgets.some(widget => widget.template?.terminalRole));
         widgets.classList.toggle('book-editor', page.widgets.some(widget => widget.template?.bookRole));
         title.textContent = page.title;
         for (const button of nav.children) {
@@ -289,6 +303,9 @@ export function mountDefinition(root, input, { onEvent, simulation = false, serv
             if (widget.template?.bookRole) {
                 row = book.render(widget);
                 row.dataset.bookRole = widget.template.bookRole;
+            } else if (widget.template?.terminalRole) {
+                row = terminal.render(widget);
+                row.dataset.terminalRole = widget.template.terminalRole;
             } else if (editableValue(widget.type)) {
                 row = element('label', 'charset-field');
                 const tag = { input: 'textarea', output: 'output', dropdown: 'select', search: 'input' }[widget.type];
@@ -361,24 +378,57 @@ export function mountDefinition(root, input, { onEvent, simulation = false, serv
             synchronize();
         }
         onEvent?.(entry);
+        return entry;
     }
     function onClick({ target }) {
         const button = target.closest('button');
         if (button?.dataset.page) run(null, 'navigate', () => session.navigate(button.dataset.page));
-        if (button?.dataset.click) run(button.dataset.click, 'click', () => session.dispatch(button.dataset.click, undefined, book?.readValue));
+        if (button?.dataset.click) run(button.dataset.click, 'click', () => session.dispatch(button.dataset.click, undefined, readManagedValue));
     }
     function onChange({ target }) {
         const widgetId = target.dataset.change;
-        if (widgetId) run(widgetId, 'change', () => session.dispatch(widgetId, target.value, book?.readValue));
+        if (widgetId) run(widgetId, 'change', () => session.dispatch(widgetId, target.value, readManagedValue));
     }
     app.addEventListener('click', onClick);
     app.addEventListener('change', onChange);
     renderPage();
     root.replaceChildren(app);
+    function openPage(pageId) {
+        const entry = run(null, 'navigate', () => session.navigate(pageId));
+        if (entry.error) throw new Error(entry.error);
+        return entry;
+    }
+    function currentValue(widget) {
+        return widget.template?.terminalRole || widget.template?.bookRole ? readManagedValue(widget) : session.values[widget.id];
+    }
     return {
         session,
+        openPage,
+        manuscript: book?.manuscript,
+        snapshot() {
+            const values = Object.fromEntries(definition.pages.flatMap(page => page.widgets.map(widget => [widget.id, currentValue(widget)])));
+            return {pageId:session.pageId, values, typedValues:{...session.typedValues}};
+        },
+        async useWidget(pageId, widgetId, args) {
+            const widget = definition.pages.find(page => page.id === pageId)?.widgets.find(item => item.id === widgetId);
+            if (!widget) throw new Error('Unknown widget: ' + widgetId);
+            const writing = Object.hasOwn(args, 'value');
+            if (!writing && widget.type !== 'button') return currentValue(widget);
+            if (writing && (!WIDGET_TYPES[widget.type].event || widget.type === 'button' || typeof args.value !== 'string')) {
+                throw new Error('Supply a string value for an editable widget.');
+            }
+            if (session.pageId !== pageId) openPage(pageId);
+            let entry;
+            if (widget.template?.bookRole) entry = await book.invokeWidget(widget, args.value);
+            else if (widget.template?.terminalRole) entry = await terminal.invokeWidget(widget, args.value);
+            else entry = run(widgetId, WIDGET_TYPES[widget.type].event, () => session.dispatch(widgetId, args.value, readManagedValue));
+            if (!entry) throw new Error('Widget closed before its event finished.');
+            if (entry.error) throw new Error(entry.error);
+            return entry;
+        },
         dispose() {
             book?.dispose();
+            terminal?.dispose();
             app.removeEventListener('click', onClick);
             app.removeEventListener('change', onChange);
             app.remove();

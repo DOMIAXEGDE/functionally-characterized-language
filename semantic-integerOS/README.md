@@ -12,6 +12,50 @@ php -S 127.0.0.1:8187 -t .
 
 [Open the desktop](http://127.0.0.1:8187/). The runtime uses the files in this directory and requires no package installation. **My files** persists in IndexedDB in the browser profile for this address. **Download record** makes a portable copy.
 
+## Terminal Shell
+
+[Open Terminal Shell](http://127.0.0.1:8187/?app=terminal-shell). Enter `charset/encode` under **Event path**, choose **Use example arguments**, then **Invoke event**. The transcript shows `1152195` for `{"text":"AA"}`. Use **Browse paths** to explore the catalog. Path names and JSON arguments work the same way in the console and in scripts.
+
+| Task | Event path or control |
+| --- | --- |
+| Inspect the desktop | `desktop/apps` lists installed apps. `desktop/windows` reports active and minimized windows. `desktop/focus`, `desktop/place` and related commands operate on an application ID. |
+| Work with records and integers | `files/list`, `files/read` and `files/save` use the desktop workspace. `charset/` contains the codec, variables and combination exports. `data/render` produces a Crosswalk representation. |
+| Build and test a deployment | Generate and install types with `widget-types/generate` and `widget-types/install-set`. Use `widget-types/instantiate` to make bound widgets. `applications/simulate` takes a definition and ordered page or widget events, then returns the trace and final widget values. `applications/deploy` publishes the definition. To update it, pass the version returned by `applications/get` as `expected`. |
+| Operate an application | `apps/<id>/open` accepts an optional `payload`. For a woven app, `pages/<page-id>`, `widgets/<widget-id>` and `state` follow that same app prefix. Read a field with `{}` from any page. Passing `{"value":"..."}` commits text on the owning page. Invoking a button with `{}` clicks it. Deployed and revised widgets appear immediately. |
+| Operate Book Weaver | Send `{"value":"Chapter One"}` to `apps/book-weaver/widgets/page-title`. Read the Matrix session at `apps/book-weaver/manuscript`. Supply `{"book": ...}` to import a session. |
+| Drive native controls | `apps/<id>/controls` lists current controls, values and select options. Pass a returned `id` and an `event` to `apps/<id>/control`. Supported events are `click`, `input`, `change` and `keydown`. Inputs accept a string or a checkbox boolean. Keyboard events accept a `key` and modifier flags. File inputs accept `file.name` with `file.text` or `file.base64`. This path acknowledges DOM dispatch. Named service and widget paths also await the operation's result. |
+| Inspect desktop notifications | `events/history` returns the last 100 bus events, including window lifecycle and deployment notifications. `events/emit` publishes a named event with optional JSON detail. |
+
+### Run a script file
+
+Both `encode-text.php` and `encode-text.js` ship in [scripts/](scripts/). Choose a filename, enter `{"text":"AA"}` in **Arguments (JSON)**, and select **Run script**. The transcript shows each event and the script's return value. **Download full output** saves the latest result when it exceeds the preview.
+
+To add a script, save a trusted developer-authored file in that directory and choose **Refresh scripts**. Basenames accept up to 80 lowercase ASCII letters, digits, underscores and hyphens, starting with a letter or digit. JavaScript modules export `run(shell, input)`. For example, this script reads the title in the currently installed Book Weaver.
+
+```js
+export async function run(shell, input) {
+    const path = 'apps/book-weaver/widgets/title';
+    if (!shell.list().some(entry => entry.path === path)) throw new Error('Book Weaver is unavailable.');
+    return shell.invoke(path, input);
+}
+```
+
+For PHP, copy the bundled example. Keep the `SEMANTIC_INTEGEROS_TERMINAL` guard first and put script logic inside the returned closure. On its first call, `$shell->step` is zero and `$shell->paths` contains the browser's live catalog. Return `$shell->invoke($path, $arguments, $nextState)` to request an event. PHP receives a fresh call with the same input, the supplied state, the event result and the incremented step. A normal JSON-compatible return value finishes the run. Keep side effects in the step that owns them. [PHP example](scripts/encode-text.php)
+
+Each script run can dispatch up to 256 events. **Stop script** releases the console and prevents further shell calls. An event already in progress can still finish. Pass `shell.signal` to asynchronous JavaScript work that supports cancellation. Synchronous JavaScript must yield before the browser can process Stop.
+
+### Extend or rebuild the shell
+
+Weaver discovers pages and widgets from deployed definitions. To advertise a native app operation before its window opens, add an `eventPaths` entry to its existing JSON manifest. The following entry appears at `apps/<id>/events/selection/read`.
+
+```json
+{"eventPaths":{"selection/read":{"description":"Read the current selection.","example":{}}}}
+```
+
+Return an `invokePath(name, args)` method from the app's `mount` function that handles the named operation and returns JSON-compatible data or a promise. Use strings for exact integers beyond JavaScript's safe integer range. An app can also call `services.paths.register(name, description, example, handler)` for session-only commands under `extensions/<name>`. Call its returned function in `dispose()` to remove the path. Newly installed native manifests are discovered on desktop reload.
+
+To rebuild the shipped design, open **Widget Studio → Open source → Terminal Shell widget generator**, then choose **Generate types** and **Install set**. In **Application Weaver → Project**, choose **Build Terminal Shell from palette**. **Simulate** provides an isolated catalog with `desktop/apps`, `charset/encode` and an example script. **Deploy update → Open deployed app** opens the live desktop catalog. Desktop startup installs missing components and preserves edited deployments.
+
 ## Book Weaver
 
 [Open Book Weaver](http://127.0.0.1:8187/?app=book-weaver) or select **Book Weaver** on the desktop. On first use, the desktop installs the generated widget types, simulates the three-page design and saves its deployment in this browser profile.

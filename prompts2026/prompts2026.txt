@@ -52,3 +52,8 @@ By generating all required widget-types using the 'deploy-application-weaver-wid
 "D:\functionally-characterized-language\PDF_out\test_pdf_widget_matrix_v3_pages.py"
 
 system. Use drop-down widgets and search-engine widgets (for a clean widget-based GUI experience for writing, designing and compiling books) instead of just button-widgets.
+
+11:49 04/12/2026
+prompt6
+
+Using 'deploy-application-weaver-widgets' and 'application-weaver', create a full-scope 'semantic-integerOS', 'terminal-shell' application. For full-scope developer and runtime control of all existing and future 'semantic-integerOS' event paths via PHP and JavaScript, scripting files.
